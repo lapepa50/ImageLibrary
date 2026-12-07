@@ -31,6 +31,7 @@
     <!-- form for submitting an image upload through your file browser -->
     <form method="post" enctype="multipart/form-data">
         <div class="mb-3">
+            @Html.AntiForgeryToken()
             <label asp-for="ImageFile" class="form-label">Choose an image</label>
             <input asp-for="ImageFile"
                    class="form-control"

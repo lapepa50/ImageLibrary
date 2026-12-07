@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace ImageLibrary.Pages;
 
+[ValidateAntiForgeryToken]
 public class IndexModel : PageModel
 {
     private const long MaximumFileSize = 2097152; // 2 MB max upload size
