@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -16,6 +17,14 @@ public class IndexModel : PageModel
     {
         _environment = environment;
     }
+
+    private string MetadataPath =>
+    Path.Combine(_environment.ContentRootPath, "data", "images.json");
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true
+    };
 
     [BindProperty]
     public IFormFile? ImageFile { get; set; } // property to bind the uploaded image file from the form
@@ -62,36 +71,54 @@ public class IndexModel : PageModel
         await using var fileStream = new FileStream(filePath, FileMode.CreateNew); // creates a new file stream to write the uploaded image file to the uploads directory
         await ImageFile.CopyToAsync(fileStream); // copies the uploaded image file to the file stream, which writes it to the uploads directory
 
-        TempData["UploadMessage"] = "Image uploaded successfully."; // sets a temporary message to display on the page after the image is uploaded
+        Images.Add(new ImageItem
+        {
+            FileName = storedFileName,
+            Url = $"/uploads/{storedFileName}",
+            UploadedAt = DateTime.UtcNow
+        });
+
+        await SaveImagesAsync();
+
+        TempData["UploadMessage"] = "Image uploaded successfully.";
 
         return RedirectToPage();
     }
 
-    private void LoadImages() // method that loads the list of uploaded images from the uploads directory and populates the images property
+    private void LoadImages() // method that loads the list of uploaded images from a JSON file in the data directory
     {
-        var uploadDirectory = Path.Combine(_environment.WebRootPath, "uploads"); 
-        Directory.CreateDirectory(uploadDirectory);
+        var dataDirectory = Path.Combine(_environment.ContentRootPath, "data");
+        Directory.CreateDirectory(dataDirectory);
 
-        Images = Directory 
-            .EnumerateFiles(uploadDirectory)
-            .Where(file => AllowedExtensions.Contains( // filters the list of files in the uploads directory to only include those with allowed image file extensions and populates the image metadata with the file name, URL, and upload timestamp
-                Path.GetExtension(file).ToLowerInvariant()))
-            .Select(file => new ImageItem
-            {
-                FileName = Path.GetFileName(file),
-                Url = $"/uploads/{Path.GetFileName(file)}",
-                UploadedAt = System.IO.File.GetCreationTimeUtc(file)
-            })
-            .OrderByDescending(image => image.UploadedAt)
-            .ToList(); 
+        if (System.IO.File.Exists(MetadataPath))
+        {
+            var json = System.IO.File.ReadAllText(MetadataPath);
+
+            Images = JsonSerializer.Deserialize<List<ImageItem>>( // deserializes the JSON file into a list of ImageItem objects and assigns it to the Images property
+                json,
+                JsonOptions) ?? [];
+
+            return;
+        }
+
+        Images = [];
     }
-}
+    private async Task SaveImagesAsync() // method that saves the list of uploaded images to a JSON file in the data directory
+    {
+        var dataDirectory = Path.Combine(_environment.ContentRootPath, "data");
+        Directory.CreateDirectory(dataDirectory);
 
-public class ImageItem // class that represents an uploaded image with its file name, URL, and upload timestamp
-{
-    public required string FileName { get; init; }
+        var json = JsonSerializer.Serialize(Images, JsonOptions);
 
-    public required string Url { get; init; }
+        await System.IO.File.WriteAllTextAsync(MetadataPath, json);
+    }
 
-    public DateTime UploadedAt { get; init; }
+    public class ImageItem // class that represents an uploaded image with its file name, URL, and upload timestamp
+    {
+        public required string FileName { get; init; }
+
+        public required string Url { get; init; }
+
+        public DateTime UploadedAt { get; init; }
+    }
 }
