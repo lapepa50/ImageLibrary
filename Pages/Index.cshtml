@@ -1,0 +1,80 @@
+﻿@page
+@model ImageLibrary.Pages.IndexModel
+
+@{
+    ViewData["Title"] = "Image Library";
+}
+
+<!-- header for photo gallery -->
+<div class="library-header"> 
+    <h1>Image Library</h1>
+    <p class="lead">Upload and browse your images.</p>
+</div>
+
+<!-- green success banner is displayed when an image is uploaded successfully -->
+@if (TempData["UploadMessage"] is string uploadMessage)
+{
+    <div class="alert alert-success" role="alert">
+        @uploadMessage
+    </div>
+}
+<!-- red error banner is displayed when an image upload fails -->
+@if (!string.IsNullOrWhiteSpace(Model.UploadError))
+{
+    <div class="alert alert-danger" role="alert">
+        @Model.UploadError
+    </div>
+}
+
+<section class="upload-panel">
+    <h2>Upload an image</h2>
+    <!-- form for submitting an image upload through your file browser -->
+    <form method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label asp-for="ImageFile" class="form-label">Choose an image</label>
+            <input asp-for="ImageFile"
+                   class="form-control"
+                   accept=".jpg,.jpeg,.png,.gif,.webp" />
+            <div class="form-text">
+                JPG, PNG, GIF, or WEBP. Maximum file size: 2 MB.
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Upload image
+        </button>
+    </form>
+</section>
+
+<section class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Gallery</h2>
+        <span class="text-muted">@Model.Images.Count image(s)</span>
+    </div>
+    <!-- gallery displays placeholder text when no images are available -->
+    @if (Model.Images.Count == 0)
+    {
+        <div class="empty-gallery">
+            <p class="mb-0">No images have been uploaded yet.</p>
+        </div>
+    }
+    <!-- gallery populates with uploaded images with their metadata and a link to view them in full size -->
+    else
+    {
+        <div class="image-grid">
+            @foreach (var image in Model.Images)
+            {
+                <figure class="image-card">
+                    <a href="@image.Url" target="_blank" rel="noopener">
+                        <img src="@image.Url"
+                             alt="Uploaded image"
+                             loading="lazy" />
+                    </a>
+                    <figcaption>
+                        Uploaded @image.UploadedAt.ToLocalTime().ToString("g")
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    }
+</section>
