@@ -8,7 +8,7 @@ public class IndexModel : PageModel
 {
     private const long MaximumFileSize = 2097152; // 2 MB max upload size
 
-    private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"]; // list of allowed image file extensions
+    private static readonly string[] AllowedExtensions = [".jpg", ".png"]; // list of allowed image file extensions
 
     private readonly IWebHostEnvironment _environment; // gets the web root path for saving uploaded images
 
@@ -49,7 +49,7 @@ public class IndexModel : PageModel
 
         if (!AllowedExtensions.Contains(extension)) // returns an error if the uploaded image file extension is not in the list of allowed extensions
         {
-            UploadError = "Only JPG, JPEG, PNG, GIF, and WEBP images are supported.";
+            UploadError = "Only JPG and PNG images are supported.";
             return Page();
         }
 
